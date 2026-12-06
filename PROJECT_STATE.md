@@ -1,6 +1,6 @@
 # OOREP Radar Opus Reverse-Engineering — Project State
 
-**Last updated:** 2026-12-06 (security maintenance batch)
+**Last updated:** 2026-12-06 (paused after follow-up review)
 **Repository:** `drwjkirkpatrick-web/oorep-local-repertory`  
 **Branch:** `main`  
 **Total commits on main:** 50+ (including backup commits)
@@ -248,3 +248,15 @@ Legacy plaintext admin sessions are intentionally invalidated by the hashed sess
 > **Next:** Repair the 29 pre-existing bridge-routing test failures, beginning with `tests/test_analysis_bridge.py`.
 
 - 2026-12-06: Completed and verified a focused ten-issue security hardening batch; committed and pushed after the finish-loop checks.
+
+## ⏸️ Paused Follow-up — 2026-12-06
+
+- **Current state:** paused by user request at test-first RED, **0/9 follow-up regression tests implemented**
+- **Implementation baseline:** first security batch is committed and verified on GitHub at `ceede9c`; no unreviewed follow-up remediation has been published
+- **Saved test specification:** `docs/security-followup/regression_spec.py` (9 expected failures captured before implementation)
+- **Cold-start guide:** `docs/security-followup/HANDOFF.md` contains exact failures, remediation map, commands, and finish checklist
+- **Runtime:** no live subagents, HTTP servers, builds, or pytest processes
+
+> **Next:** Resume at `docs/security-followup/HANDOFF.md` step 1: implement patient-scoped credentials in `oorep/mobile_api.py`, then hashed Python session persistence in `oorep/security_manager.py`.
+
+- 2026-12-06: Paused follow-up safely; preserved 9 RED security regression tests outside the normal suite and committed only handoff/state documentation.
