@@ -4,16 +4,18 @@ import { getCaseById, updateCase } from "@/lib/db";
 
 export async function GET(
   _request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = requireAdminSession();
+  const auth = await requireAdminSession();
   if (!auth.ok) {
     const err = auth as unknown as { ok: false; status: number; message: string };
     return NextResponse.json({ ok: false, error: err.message }, { status: err.status });
   }
 
+  const { id } = await params;
+
   try {
-    const doc = getCaseById(params.id);
+    const doc = getCaseById(id);
     if (!doc) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
     return NextResponse.json({ ok: true, case: doc });
   } catch (err) {
@@ -24,17 +26,19 @@ export async function GET(
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = requireAdminSession();
+  const auth = await requireAdminSession();
   if (!auth.ok) {
     const err = auth as unknown as { ok: false; status: number; message: string };
     return NextResponse.json({ ok: false, error: err.message }, { status: err.status });
   }
 
+  const { id } = await params;
+
   try {
     const body = await request.json();
-    const doc = updateCase(params.id, body);
+    const doc = updateCase(id, body);
     if (!doc) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
     return NextResponse.json({ ok: true, case: doc });
   } catch (err) {

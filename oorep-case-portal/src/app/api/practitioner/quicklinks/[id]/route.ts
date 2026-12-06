@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/adminApi";
 import { updateQuickLink, deleteQuickLink } from "@/lib/db";
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
+  const { id } = await params;
+
   try {
     const body = await request.json();
-    const quicklink = updateQuickLink(params.id, body);
+    const quicklink = updateQuickLink(id, body);
     if (!quicklink) {
       return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
     }
@@ -20,10 +25,14 @@ export async function PATCH(
 
 export async function DELETE(
   _request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
+  const { id } = await params;
+
   try {
-    const ok = deleteQuickLink(params.id);
+    const ok = deleteQuickLink(id);
     if (!ok) {
       return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
     }

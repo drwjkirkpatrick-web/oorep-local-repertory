@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/adminApi";
 import { listPractitionerCases, createPractitionerCase } from "@/lib/db";
 
 export async function GET() {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const cases = listPractitionerCases();
     return NextResponse.json({ ok: true, cases });
@@ -12,6 +15,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const { patient_pseudonym, chief_concern, modalities, body: caseBody } = body;

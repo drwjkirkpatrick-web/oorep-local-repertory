@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/adminApi";
 import {
   getPractitionerCaseById,
   updatePractitionerCase,
@@ -7,10 +8,14 @@ import {
 
 export async function GET(
   _request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
+  const { id } = await params;
+
   try {
-    const doc = getPractitionerCaseById(params.id);
+    const doc = getPractitionerCaseById(id);
     if (!doc) {
       return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
     }
@@ -23,11 +28,15 @@ export async function GET(
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
+  const { id } = await params;
+
   try {
     const body = await request.json();
-    const doc = updatePractitionerCase(params.id, body);
+    const doc = updatePractitionerCase(id, body);
     if (!doc) {
       return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
     }
@@ -40,10 +49,14 @@ export async function PATCH(
 
 export async function DELETE(
   _request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
+  const { id } = await params;
+
   try {
-    const ok = deletePractitionerCase(params.id);
+    const ok = deletePractitionerCase(id);
     if (!ok) {
       return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
     }

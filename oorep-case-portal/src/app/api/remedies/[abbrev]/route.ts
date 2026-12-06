@@ -6,8 +6,8 @@ import * as os from "os";
 
 const execFileAsync = promisify(execFile);
 
-export async function GET(request: Request, { params }: { params: { abbrev: string } }) {
-  const { abbrev } = params;
+export async function GET(request: Request, { params }: { params: Promise<{ abbrev: string }> }) {
+  const { abbrev } = await params;
   if (!abbrev) {
     return NextResponse.json({ ok: false, error: "abbrev required" }, { status: 400 });
   }

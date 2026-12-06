@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { ReactNode } from "react";
 import { requireAdminSession } from "@/lib/adminAuth";
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const auth = requireAdminSession();
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const auth = await requireAdminSession();
   if (!auth.ok) {
     redirect("/admin/login");
   }

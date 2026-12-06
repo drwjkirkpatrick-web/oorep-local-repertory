@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/adminApi";
 import { getPractitionerProfile, savePractitionerProfile } from "@/lib/db";
 
 export async function GET() {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const profile = getPractitionerProfile();
     if (!profile) {
@@ -15,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const { name, email, clinic, license_number, default_potency, default_repertory_method } = body;
@@ -43,6 +48,8 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const existing = getPractitionerProfile();

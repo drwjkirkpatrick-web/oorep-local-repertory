@@ -65,21 +65,21 @@ class OOREPApp:
             return None  # Non-patient routes don't require auth
 
         if self._api_token is None:
-            # No token configured — allow (backwards compatible, but insecure)
-            return None
+            # Patient storage without authentication is never safe to expose.
+            return {"status": "error", "error": "Patient API authentication is not configured", "code": 503}
 
         # Check for token in kwargs (from framework middleware)
         provided_token = kwargs.get("api_token") or kwargs.get("authorization")
-        if not provided_token:
+        if not isinstance(provided_token, str) or not provided_token:
             return {"status": "error", "error": "Authentication required", "code": 401}
 
         # Strip "Bearer " prefix if present
         if provided_token.startswith("Bearer "):
             provided_token = provided_token[7:]
 
-        # Constant-time comparison
+        # Constant-time comparison; type checks above prevent malformed header crashes.
         import hmac
-        if not hmac.compare_digest(provided_token, self._api_token):
+        if not isinstance(self._api_token, str) or not hmac.compare_digest(provided_token, self._api_token):
             return {"status": "error", "error": "Invalid authentication", "code": 401}
 
         return None  # Authorized

@@ -3,7 +3,7 @@ import { requireAdminSession } from "@/lib/adminAuth";
 import { listCases, listCasesFiltered } from "@/lib/db";
 
 export async function GET(request: Request) {
-  const auth = requireAdminSession();
+  const auth = await requireAdminSession();
   if (!auth.ok) {
     const err = auth as unknown as { ok: false; status: number; message: string };
     return NextResponse.json({ ok: false, error: err.message }, { status: err.status });

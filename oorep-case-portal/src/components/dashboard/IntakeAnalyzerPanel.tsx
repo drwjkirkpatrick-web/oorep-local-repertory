@@ -149,7 +149,7 @@ export default function IntakeAnalyzerPanel() {
           </div>
 
           <div className="bg-blue-50 rounded-lg p-4">
-            <h3 className="font-semibold mb-2 text-blue-800">📋 Hering's Directions of Cure</h3>
+            <h3 className="font-semibold mb-2 text-blue-800">📋 Hering&apos;s Directions of Cure</h3>
             <div className="space-y-2">
               {analysis.hering_checks.map((h, i) => (
                 <div key={i} className="flex items-center gap-2">

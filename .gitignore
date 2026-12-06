@@ -61,3 +61,12 @@ repertory.db
 *.session
 *.tar.gz
 backups/
+
+# Next.js portal security libraries only (not Python build lib/ artifacts)
+!oorep-case-portal/src/lib/
+oorep-case-portal/src/lib/*
+!oorep-case-portal/src/lib/adminApi.ts
+!oorep-case-portal/src/lib/adminAuth.ts
+!oorep-case-portal/src/lib/db.ts
+!oorep-case-portal/src/lib/privateFiles.ts
+!oorep-case-portal/src/lib/security.ts

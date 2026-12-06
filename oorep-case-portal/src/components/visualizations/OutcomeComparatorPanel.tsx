@@ -21,7 +21,7 @@ export default function OutcomeComparatorPanel({
   return (
     <div className="p-4">
       <p className="text-xs text-slate-500 italic leading-relaxed mb-3">
-        See whether two remedies have meaningfully different outcomes in your case base. Mann-Whitney U tests if the rank-order of outcomes differs (p &lt; 0.05 = significant). The odds ratio tells you how many times more likely one remedy is to succeed. Cohen's d quantifies the size of the difference. Useful for distinguishing similar-looking remedies in practice.
+        See whether two remedies have meaningfully different outcomes in your case base. Mann-Whitney U tests if the rank-order of outcomes differs (p &lt; 0.05 = significant). The odds ratio tells you how many times more likely one remedy is to succeed. Cohen&apos;s d quantifies the size of the difference. Useful for distinguishing similar-looking remedies in practice.
       </p>
       <div className="flex items-center gap-2 mb-2">
         <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">STATISTICS</span>
@@ -53,7 +53,7 @@ export default function OutcomeComparatorPanel({
 
         {/* Cohen's d */}
         <div className="bg-gray-50 rounded-lg p-3 text-center">
-          <div className="text-xs text-gray-500 mb-1">Cohen's d</div>
+          <div className="text-xs text-gray-500 mb-1">Cohen&apos;s d</div>
           <div className="text-lg font-bold text-orange-600">{cd?.cohens_d?.toFixed(2) ?? "—"}</div>
           <div className="text-xs text-gray-400">{cd?.interpretation ?? "—"}</div>
         </div>

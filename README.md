@@ -2,10 +2,10 @@
 
 A **fast, offline, open-source homeopathic repertory** built on [OOREP](https://www.oorep.com/) (Open Online Repertory) data, enhanced with modern multi-layer search, clinical phrase mapping, remedy outcome tracking, and **143 specialized Python modules** — from remedy relationships and potency guidance to audit trails, grand rounds synthesis, statistical validation, reverse repertorization, constitutional tracking, posology scheduling, Bayesian optimization, differential case-taking, active learning, confidence calibration, a full adaptive patient intake system, a case analysis bridge that cross-references confusion patterns with symptom syndromes, **six interactive 3D signal-through-noise visualizations**, and the Clinical Mission Control dashboard.
 
-> **Version:** 4.3.1 | **License:** GPL v3
+> **Version:** 4.4 | **License:** GPL v3
 > **Data:** 2,432 remedies × 143,408 rubrics × 1.36M remedy-grade links
 > **Modules:** 144 Python modules (including SecurityManager)
-> **Tests:** 1,200+ pytest tests across 61 test files (92 security tests)
+> **Tests:** 1,200+ pytest tests across 62 test files (98 Python security tests) + 13 portal security tests + 2 live smoke tests
 > **Coverage:** 100 of 100 (100%) LLM-Hermes benefits implemented + 45 feature expansion modules + 20 statistical search layers + 10 differential case-taking modules + 10 patient intake system modules + 1 case analysis bridge module + 6 interactive 3D signal-through-noise visualizations + 1 comprehensive security module
 > **Dashboard:** Next.js Clinical Mission Control with 67+ visualizations (including 6 interactive 3D panels) + live API + click-through drill-down + adaptive patient intake
 
@@ -194,6 +194,20 @@ differential: [Puls. (8.4), Sulph. (5.2), Ars. (3.1), ...]
 - **Herscu**: Cycles & segments for the deepest case-taking.
 - **Hering's Law**: Direction of cure, suppression detection.
 - **Classical SRP (Strange-Rare-Peculiar)**: Highest-weight symptoms in repertorization.
+
+---
+
+## v4.4 — December Security Update (NEW)
+
+**Ten security issue groups closed.** Clinical case APIs now require a valid admin session, mobile patient access fails closed when authentication is not configured, and patient portal tokens are case-bound, hashed, expiring, and revocable.
+
+Portal safety also includes upload size/type limits, stronger upload capabilities, payment-to-case verification, login throttling, owner-only local records, hashed admin sessions, and validated case-file paths. Payment and auth errors no longer expose internal provider details.
+
+The portal now runs on **Next.js 15.5.29 + React 19**, with **PostCSS 8.5.34** and a final **zero-vulnerability npm audit**. Legacy plaintext admin sessions are intentionally invalidated during migration and require a fresh login.
+
+Verification includes 109 focused Python tests, 13 portal security tests, two live smoke tests, TypeScript and ESLint checks, a complete production build, live 401/redirect checks, and `git diff --check`.
+
+See [SECURITY_AUDIT_2026-12-06.md](SECURITY_AUDIT_2026-12-06.md) for the complete findings, migration notes, verification evidence, and remaining pre-existing failures.
 
 ---
 

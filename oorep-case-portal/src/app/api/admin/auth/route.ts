@@ -1,18 +1,27 @@
 import { NextResponse } from "next/server";
-// SECURITY NOTE: This is the login/session-creation endpoint — it does NOT
-// call requireAdminSession() by design. All other /api/admin/* routes DO
-// call requireAdminSession() to verify the cookie before handling requests.
-// This route authenticates the admin password and creates the session token.
 import { isAdminPasswordSet, setAdminPassword, createAdminSession, validateAdminPassword } from "@/lib/adminAuth";
+import { consumeAdminLoginAttempt, resetAdminLoginAttempts } from "@/lib/security";
 
 export async function POST(request: Request) {
+  // Throttle before parsing JSON or running the deliberately expensive PBKDF2.
+  const rate = consumeAdminLoginAttempt(request);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many login attempts. Try again later." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds), "Cache-Control": "no-store" } }
+    );
+  }
+
   try {
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (!Number.isFinite(declaredLength) || declaredLength > 4096) {
+      return NextResponse.json({ ok: false, error: "Request is too large" }, { status: 413 });
+    }
     const body = await request.json();
     const { password, setup } = body;
 
-    // v4.3 Security: minimum 12 chars for admin (was 6)
-    if (!password || password.length < 12) {
-      return NextResponse.json({ ok: false, error: "Password must be at least 12 characters" }, { status: 400 });
+    if (typeof password !== "string" || password.length < 12 || password.length > 256) {
+      return NextResponse.json({ ok: false, error: "Password must be 12–256 characters" }, { status: 400 });
     }
 
     if (setup) {
@@ -20,14 +29,15 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, error: "Admin password already set" }, { status: 400 });
       }
       setAdminPassword(password);
+      resetAdminLoginAttempts(request);
       const token = createAdminSession();
       const res = NextResponse.json({ ok: true });
-      // v4.3 Security: secure:true in production, __Host- prefix
       res.cookies.set("admin_session", token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        sameSite: "strict",
         path: "/",
+        maxAge: 8 * 60 * 60,
       });
       return res;
     }
@@ -40,13 +50,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "Invalid password" }, { status: 401 });
     }
 
+    resetAdminLoginAttempts(request);
     const token = createAdminSession();
     const res = NextResponse.json({ ok: true });
     res.cookies.set("admin_session", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: "strict",
       path: "/",
+      maxAge: 8 * 60 * 60,
     });
     return res;
   } catch (err) {

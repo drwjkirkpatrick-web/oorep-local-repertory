@@ -18,11 +18,11 @@ async function fetchJSON(path) {
 }
 
 test.describe("Portal API smoke tests", () => {
-  test("/api/portal/modules returns 40 modules", async () => {
+  test("/api/portal/modules returns 105 modules", async () => {
     const { status, data } = await fetchJSON("/api/portal/modules");
     assert.strictEqual(status, 200);
     assert.ok(data.ok);
-    assert.strictEqual(data.modules.length, 40);
+    assert.strictEqual(data.modules.length, 105);
     const ids = data.modules.map((m) => m.id);
     assert.ok(ids.includes("repertorize"), "has repertorize");
     assert.ok(ids.includes("cycles"), "has cycles");

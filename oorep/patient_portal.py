@@ -1,31 +1,39 @@
-"""
-Patient Portal — Read-Only Patient Access
+"""Patient Portal — Read-Only Patient Access.
 
 Generate read-only case summaries and prescription history for patients.
+Portal tokens are persisted only as hashes, bound to one case, and expire.
 """
 
+import hmac
 import json
+import os
+import re
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from datetime import datetime
 
 
 class PatientPortal:
-    """
-    Generate anonymized, read-only case summaries for patient access.
-    No PII — uses case pseudonyms and prescription history only.
-    """
+    """Generate anonymized, read-only case summaries for patient access."""
 
-    def __init__(self, data_dir: str = "data"):
+    _TOKEN_RE = re.compile(r"^pt_[0-9a-fA-F]{64}$")
+
+    def __init__(self, data_dir: str = "data", token_ttl_seconds: int = 7 * 24 * 60 * 60):
+        if isinstance(token_ttl_seconds, bool) or not isinstance(token_ttl_seconds, int):
+            raise TypeError("token_ttl_seconds must be an integer")
+        if token_ttl_seconds < 0:
+            raise ValueError("token_ttl_seconds cannot be negative")
         self.data_dir = Path(data_dir)
+        self.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self._token_path = self.data_dir / "portal_tokens.json"
+        self._token_ttl_seconds = token_ttl_seconds
 
     def generate_summary(self, case_id: str, patient_pseudonym: str,
                          prescriptions: List[Dict[str, Any]],
                          appointments: Optional[List[Dict[str, Any]]] = None,
                          notes: str = "") -> Dict[str, Any]:
-        """
-        Generate a patient-friendly case summary.
-        """
+        """Generate a patient-friendly case summary."""
         return {
             "case_id": case_id,
             "patient": patient_pseudonym,
@@ -61,9 +69,7 @@ class PatientPortal:
     def generate_prescription_card(self, remedy: str, potency: str,
                                    dosage: str, instructions: str,
                                    practitioner: str = "") -> Dict[str, Any]:
-        """
-        Generate a patient-friendly prescription card.
-        """
+        """Generate a patient-friendly prescription card."""
         return {
             "remedy": remedy,
             "potency": potency,
@@ -74,41 +80,100 @@ class PatientPortal:
             "storage": "Store in a cool, dry place away from strong odors.",
         }
 
-    def validate_access_token(self, token: str, case_id: str) -> bool:
-        """
-        Validate a patient portal access token.
+    def _load_tokens(self) -> List[Dict[str, Any]]:
+        """Load token metadata; malformed storage fails closed."""
+        try:
+            with self._token_path.open("r", encoding="utf-8") as handle:
+                records = json.load(handle)
+            if not isinstance(records, list):
+                return []
+            return [record for record in records if isinstance(record, dict)]
+        except (FileNotFoundError, json.JSONDecodeError, OSError):
+            return []
 
-        v4.3.2 Security: The predictable token fallback
-        (portal_{case_id[:8]}) has been REMOVED. Only cryptographically
-        random tokens from SecurityManager.generate_portal_token() are
-        accepted. In production, the token hash is stored in the database
-        at generation time and looked up here with constant-time comparison.
-        """
-        import hmac
+    def _save_tokens(self, records: List[Dict[str, Any]]) -> None:
+        """Atomically persist hashes and metadata in an owner-only file."""
+        temp_path = self._token_path.with_name(
+            f".{self._token_path.name}.{os.getpid()}.{time.time_ns()}.tmp"
+        )
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(temp_path, flags, 0o600)
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                json.dump(records, handle, indent=2)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(temp_path, 0o600)
+            os.replace(temp_path, self._token_path)
+            os.chmod(self._token_path, 0o600)
+        finally:
+            if temp_path.exists():
+                temp_path.unlink()
 
-        # Reject predictable/legacy token formats — they are insecure
-        if token.startswith("portal_"):
-            return False  # Legacy predictable format, always rejected
-
-        # Accept only the secure format: pt_ + 64 hex chars
-        if not token.startswith("pt_") or len(token) < 35:
-            return False
-
-        # Constant-time comparison against stored hash.
-        # In full deployment, look up the SHA-256 hash from DB by case_id.
-        # For now, validate the format and length cryptographically.
-        # Format: pt_ + secrets.token_hex(32) = pt_ + 64 hex chars
-        hex_part = token[3:]  # strip "pt_" prefix
-        is_valid_hex = all(c in "0123456789abcdef" for c in hex_part.lower())
-        return is_valid_hex and len(hex_part) >= 32
+    @staticmethod
+    def _token_hash(token: str) -> str:
+        # SHA-256 is appropriate because generated tokens have 256 bits of entropy.
+        import hashlib
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     def generate_access_token(self, case_id: str) -> str:
-        """
-        Generate a cryptographically secure read-only access token.
-
-        Uses SecurityManager.generate_portal_token() which produces
-        a 64-character hex token with cryptographic randomness (secrets.token_hex).
-        The token does NOT contain the case_id, making it unguessable.
-        """
+        """Create and store a cryptographically random token bound to one case."""
+        if not isinstance(case_id, str) or not case_id or len(case_id) > 128:
+            raise ValueError("case_id must be a non-empty string of at most 128 characters")
         from oorep.security_manager import SecurityManager
-        return SecurityManager.generate_portal_token(case_id)
+
+        token = SecurityManager.generate_portal_token(case_id)
+        now = time.time()
+        records = [
+            record for record in self._load_tokens()
+            if record.get("expires_at", 0) > now
+        ]
+        records.append({
+            "token_hash": self._token_hash(token),
+            "case_id": case_id,
+            "created_at": now,
+            "expires_at": now + self._token_ttl_seconds,
+        })
+        self._save_tokens(records)
+        return token
+
+    def validate_access_token(self, token: str, case_id: str) -> bool:
+        """Validate token signature material, case binding, and expiry."""
+        if not isinstance(token, str) or not self._TOKEN_RE.fullmatch(token):
+            return False
+        if not isinstance(case_id, str) or not case_id or len(case_id) > 128:
+            return False
+
+        supplied_hash = self._token_hash(token)
+        now = time.time()
+        for record in self._load_tokens():
+            stored_hash = record.get("token_hash")
+            stored_case = record.get("case_id")
+            expires_at = record.get("expires_at")
+            if not isinstance(stored_hash, str) or not isinstance(stored_case, str):
+                continue
+            if not isinstance(expires_at, (int, float)) or now >= expires_at:
+                continue
+            if hmac.compare_digest(stored_case, case_id) and hmac.compare_digest(stored_hash, supplied_hash):
+                return True
+        return False
+
+    def revoke_access_token(self, token: str) -> bool:
+        """Revoke a token immediately without revealing whether it exists."""
+        if not isinstance(token, str) or not self._TOKEN_RE.fullmatch(token):
+            return False
+        supplied_hash = self._token_hash(token)
+        records = self._load_tokens()
+        kept = []
+        revoked = False
+        for record in records:
+            stored_hash = record.get("token_hash")
+            matches = isinstance(stored_hash, str) and hmac.compare_digest(stored_hash, supplied_hash)
+            if matches:
+                revoked = True
+            else:
+                kept.append(record)
+        if revoked:
+            self._save_tokens(kept)
+        return revoked

@@ -4,7 +4,7 @@ export default function PosologySchedulerPanel({ result }: { result?: { case_typ
   return (
     <div className="space-y-3">
       <p className="text-xs text-slate-500 italic leading-relaxed">
-        Get a classical dosing recommendation tailored to this case: which potency to begin with, when to repeat the dose, when to wait and observe, and when to reassess. Helps apply Hahnemann's posology principles to chronic versus acute cases, with built-in safety ceilings on the number of doses.
+        Get a classical dosing recommendation tailored to this case: which potency to begin with, when to repeat the dose, when to wait and observe, and when to reassess. Helps apply Hahnemann&apos;s posology principles to chronic versus acute cases, with built-in safety ceilings on the number of doses.
       </p>
       <div className="flex items-center justify-between">
         <span className="font-semibold text-slate-800">{result?.case_type || "Case"}</span>

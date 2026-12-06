@@ -15,7 +15,7 @@ A practitioner-facing Next.js web frontend for the OORep clinical repertory plat
 
 ## Tech Stack
 
-- Next.js 14.2.3 + React 18 + TypeScript
+- Next.js 15.5.29 + React 19 + TypeScript
 - Tailwind CSS
 - `@xyflow/react` (pipeline builder)
 - `d3` (visualization engine)
@@ -43,6 +43,27 @@ npm install
 npm run dev        # localhost:3000
 npm run build      # production build
 ```
+
+## Security Checks
+
+- Practitioner APIs and dashboard uploads require an admin session; public case uploads still support a random case capability.
+- New case capabilities contain 128 random bits. Existing case codes continue to work.
+- Portal tokens are case-bound, hashed at rest, time-limited, and revocable.
+- Payments must match the case's Stripe intent, amount, currency, and metadata.
+- Local clinical records use owner-only permissions. Legacy plaintext admin sessions are invalidated during migration, so a fresh login is required.
+- Patched Next.js, React, and PostCSS dependencies are covered by `npm audit`.
+
+```bash
+npm run test:security
+npx tsc --noEmit
+npx eslint src/lib src/app/api src/app/dashboard/layout.tsx
+npm run build
+
+# With the portal running on port 3000:
+node --test tests/portal-smoke.test.js
+```
+
+See the repository's `SECURITY_AUDIT_2026-12-06.md` for findings and validation details.
 
 ## Related
 

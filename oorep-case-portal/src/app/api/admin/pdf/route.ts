@@ -10,7 +10,7 @@ import { getCaseById, updateCase, PDFS_DIR } from "@/lib/db";
 const execFileAsync = promisify(execFile);
 
 export async function POST(request: Request) {
-  const auth = requireAdminSession();
+  const auth = await requireAdminSession();
   if (!auth.ok) {
     const err = auth as unknown as { ok: false; status: number; message: string };
     return NextResponse.json({ ok: false, error: err.message }, { status: err.status });

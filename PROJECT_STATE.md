@@ -1,6 +1,6 @@
 # OOREP Radar Opus Reverse-Engineering — Project State
 
-**Last updated:** 2026-06-05 (morning after overnight build completion)  
+**Last updated:** 2026-12-06 (security maintenance batch)
 **Repository:** `drwjkirkpatrick-web/oorep-local-repertory`  
 **Branch:** `main`  
 **Total commits on main:** 50+ (including backup commits)
@@ -225,3 +225,26 @@ pytest tests/ -q --tb=short
 ---
 
 *State saved by Hermes on 2026-06-05. All work committed and pushed to GitHub.*
+
+---
+
+## 🔐 Current Maintenance Snapshot — 2026-12-06
+
+### Done
+- [x] Fresh security audit and 10 issue groups fixed across practitioner/mobile authentication, portal tokens, file paths, uploads, payments, login throttling, local record permissions, and dependencies
+- [x] Portal upgraded to Next.js 15.5.29 / React 19 / PostCSS 8.5.34; final `npm audit` reports zero vulnerabilities
+- [x] New regression coverage: 109 focused Python tests and 13 portal security tests passing
+- [x] Production build, TypeScript, changed-area ESLint, two live portal smoke tests, live 401/redirect checks, and `git diff --check` verified
+- [x] Findings and deployment notes recorded in `SECURITY_AUDIT_2026-12-06.md`
+
+### Known Baseline Problems
+- 29 unrelated legacy bridge-routing failures remain in four test files; they predate this security batch
+- A monolithic pytest run is killed by host memory limits; per-file execution works for most modules, while the large v39 suite exceeds the current time budget
+- Full-tree lint passes with zero errors and three pre-existing hook warnings; the 34 JSX unescaped-text errors exposed by the lint migration were repaired
+
+### Deployment Note
+Legacy plaintext admin sessions are intentionally invalidated by the hashed session migration. A fresh admin login is required after deployment.
+
+> **Next:** Repair the 29 pre-existing bridge-routing test failures, beginning with `tests/test_analysis_bridge.py`.
+
+- 2026-12-06: Completed and verified a focused ten-issue security hardening batch; committed and pushed after the finish-loop checks.

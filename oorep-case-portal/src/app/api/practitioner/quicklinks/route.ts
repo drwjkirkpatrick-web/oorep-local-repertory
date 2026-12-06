@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/adminApi";
 import { listQuickLinks, createQuickLink } from "@/lib/db";
 
 export async function GET() {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const quicklinks = listQuickLinks();
     return NextResponse.json({ ok: true, links: quicklinks });
@@ -12,6 +15,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const { practitioner_id, label, url, category = "reference", sort_order = 0 } = body;
